@@ -281,7 +281,18 @@ html[data-background-palette] [data-background-mode="main"] .control-btn.play-bt
 @keyframes lyric-reading-in { from { opacity: 0; translate: 0 -3px; } to { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .romanization-lyric { animation: none; } }
 .karaoke-char { display: inline-block; vertical-align: baseline; white-space: pre; font-weight: 500; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
-.karaoke-char[data-fill-state="singing"] { background: linear-gradient(90deg, var(--lyric-accent) var(--fill-progress, 0%), var(--lyric-pending) var(--fill-progress, 0%)); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+/* 填亮边界带柔和羽化：0% 时完全未亮、100% 时完全点亮，与唱完后的纯色无缝衔接；正在唱的字带轻微辉光。 */
+.karaoke-char[data-fill-state="singing"] {
+  --fill-edge: calc(var(--fill-progress, 0%) * 1.16);
+  background: linear-gradient(90deg, var(--lyric-accent) calc(var(--fill-edge) - 16%), var(--lyric-pending) var(--fill-edge));
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 0.28em color-mix(in srgb, var(--lyric-accent) 38%, transparent));
+}
+@media (prefers-reduced-motion: reduce) {
+  .karaoke-char[data-fill-state="singing"] { filter: none; }
+}
 /* 外层跟随歌词定位，短线在固定宽度内舒展，标签与时间始终留在原位。 */
 .bridge-indicator {
   position: absolute;

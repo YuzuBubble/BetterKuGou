@@ -22,6 +22,12 @@ const backgroundMotionFrames = new WeakMap()
 const lyricAnimationFrames = new WeakMap()
 const lyricCharacters = new WeakMap()
 const lyricSegmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null
+// 当前行相对普通行的放大比例，须与 lyricTypography 的 --current-font-size 保持一致。
+const CURRENT_LINE_SCALE = 1.125
+// 自然换句的纵向时长；仅此时长启用逐行错峰，跳转与浏览沿用无延迟过渡。
+const NATURAL_LINE_DURATION = 0.45
+const LINE_STAGGER_STEP = 0.035
+const LINE_STAGGER_LIMIT = 6
 
 export default {
   name: 'LyricView',
@@ -277,14 +283,14 @@ export default {
       const font = this.fullscreenPreferences.fontFamily
       return {
         '--base-font-size': `${this.lyricFontSize}px`,
-        '--current-font-size': `${this.lyricFontSize * 1.125}px`,
+        '--current-font-size': `${this.lyricFontSize * CURRENT_LINE_SCALE}px`,
         '--fullscreen-lyric-alignment': this.fullscreenPreferences.alignment,
         '--fullscreen-lyric-font': font ? `${JSON.stringify(font)}, var(--font-family)` : undefined
       }
     },
     /** 用最大字号预留两行译文和一行音译，浏览、滚动及桥段共用该行距。 */
     lyricLineHeight() {
-      const size = this.lyricFontSize * 1.125
+      const size = this.lyricFontSize * CURRENT_LINE_SCALE
       const translation = this.showTranslation && this.hasTranslation ? size * 0.55 * 1.4 * 2 + 4 : 0
       const romanization = this.romanizationLines.size ? size * 0.48 * 1.45 + 4 : 0
       return Math.ceil(size * 1.35 + 20 + translation + romanization + (this.fullscreenPreferences.lineSpacing ?? 12))
@@ -895,7 +901,7 @@ export default {
       // 同目标的 prop 回传与 RAF 只同步高亮，保留已经启动的 seek 位移时长。
       if (isInitialPosition && !isSeek) this.lineTransitionDuration = 0
       else if (isSeek || delta < -0.25 || delta > 1) this.lineTransitionDuration = 0.24
-      else if (layoutChanged) this.lineTransitionDuration = 0.45
+      else if (layoutChanged) this.lineTransitionDuration = NATURAL_LINE_DURATION
       this.syncLongLyric()
       this.updateBridgeAnimation()
     },
@@ -1089,23 +1095,45 @@ export default {
 
       const blurPercent = this.fullscreenPreferences.blurPercent ?? 25
       const blurEnabled = this.fullscreenPreferences.blurEnabled !== false && blurPercent > 0
+      // 统一字号后用 transform 平滑放大。预览行按比例扩宽排版区域，保持长句可见字数和对齐锚点。
+      const layoutScale = isCurrent ? 1 : CURRENT_LINE_SCALE
+      const alignment = this.fullscreenPreferences.alignment
+      const anchor = alignment === 'left' ? 0 : alignment === 'right' ? 100 : 50
+      scale /= layoutScale
       return {
         position: 'absolute',
         top: '50%',
-        left: '50%',
-        width: '100%',
-        transform: `translate(-50%, -50%) translateY(${translateY}px) scale(${scale})`,
+        left: `${anchor + (50 - anchor) * layoutScale}%`,
+        width: `${100 * layoutScale}%`,
+        transform: `translate(-50%, -50%) translateY(${translateY}px) scale(${Math.round(scale * 10000) / 10000})`,
         opacity: distance > maxVisibleDistance ? 0 : opacity,
         visibility: distance > maxVisibleDistance ? 'hidden' : 'visible',
         '--lyric-line-filter': blurEnabled && blur > 0 ? `blur(${blur * blurPercent / 25}px)` : 'none',
-        fontSize: isCurrent ? 'var(--current-font-size)' : 'var(--base-font-size)',
+        fontSize: 'var(--current-font-size)',
         fontWeight: fontWeight,
         zIndex: isCurrent ? 10 : 1,
-        transition: this.lyricPointer?.dragging ? 'none' : this.lineTransitionDuration > 0
-          ? `transform ${this.lineTransitionDuration}s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, filter 0.22s ease`
-          : 'filter 0.22s ease',
+        transition: this.lyricPointer?.dragging ? 'none' : this.getLyricLineTransition(relativeIndex),
         pointerEvents: distance <= maxVisibleDistance && this.isLyricLineInteractive(index) ? 'auto' : 'none'
       }
+    },
+
+    /**
+     * 自然换句时按与当前行的距离错峰启动，形成自上而下的“波浪”承接，并带轻微回弹；
+     * 跳转、浏览和首次定位保持无延迟，确保快速连续操作直接追随最新目标。
+     * @param {number} relativeIndex 行相对当前定位的偏移（可为小数）
+     * @returns {string} 行的 CSS transition
+     */
+    getLyricLineTransition(relativeIndex) {
+      const duration = this.lineTransitionDuration
+      if (!(duration > 0)) return 'filter 0.22s ease, color 0.3s ease'
+      if (duration !== NATURAL_LINE_DURATION || this.browsePosition != null) {
+        return `transform ${duration}s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, filter 0.22s ease, color 0.3s ease`
+      }
+      // 离开的上一行与更早的行立即移动，当前行及后续行逐行延后，行距只会短暂拉开而不会重叠。
+      const step = Math.max(0, Math.min(LINE_STAGGER_LIMIT, relativeIndex + 1))
+      const delay = Math.round(step * LINE_STAGGER_STEP * 1000) / 1000
+      return `transform ${duration}s cubic-bezier(0.3, 1.12, 0.5, 1) ${delay}s, ` +
+        `opacity 0.36s ease ${delay}s, filter 0.3s ease ${delay}s, color 0.36s ease ${delay}s`
     },
     
     // 获取歌曲名称

@@ -155,6 +155,40 @@ test('whole-line highlighting still follows time and custom blur keeps the curre
   assert.equal(lyric.getLyricLineStyle(2)['--lyric-line-filter'], 'none')
 })
 
+test('natural line advances stagger from the active lyric, but seeking and browsing do not', t => {
+  const { lyric } = fixture(t)
+  const style = index => lyric.getLyricLineStyle(index)
+  assert.doesNotMatch(style(1).transition, /transform/)
+  lyric.syncPlaybackTime(4.9)
+  lyric.syncPlaybackTime(5)
+  assert.equal(lyric.currentLyricIndex, 1)
+  const delay = index => style(index).transition.match(/^transform [^,]+cubic-bezier\([^)]+\) ([\d.]+s),/)?.[1]
+  assert.deepEqual([0, 1, 2, 6, 7].map(delay), ['0s', '0.035s', '0.07s', '0.21s', '0.21s'])
+  assert.equal(style(1).pointerEvents, 'auto')
+  assert.equal(style(10).pointerEvents, 'none')
+  wheel(lyric, 30)
+  assert.equal(delay(2), undefined)
+  lyric.syncPlaybackTime(30, true)
+  assert.equal(lyric.browsePosition, null)
+  assert.match(style(6).transition, /^transform 0\.24s/)
+  assert.equal(delay(6), undefined)
+})
+
+test('preview lines keep the same font metrics and preserve their text alignment when scaled', t => {
+  const { lyric, settingsStore } = fixture(t)
+  for (const [alignment, anchor] of [['left', 0], ['center', 50], ['right', 100]]) {
+    settingsStore.settings.fullscreenLyrics = { alignment }
+    const current = lyric.getLyricLineStyle(0)
+    const next = lyric.getLyricLineStyle(1)
+    assert.equal(current.fontSize, next.fontSize)
+    assert.equal(current.width, '100%')
+    const width = parseFloat(next.width)
+    const scale = Number(next.transform.match(/scale\(([\d.]+)\)/)[1])
+    assert.ok(Math.abs(width * scale - 92) < 0.01, 'preview retains its original 92% visual width')
+    assert.equal(parseFloat(next.left) + (anchor - 50) * width / 100, anchor)
+  }
+})
+
 test('dragging starts only beyond six pixels and cannot supply either click of a double-click seek', t => {
   const { lyric, window, emitted, listeners } = fixture(t)
   const key = lyric.lyricContentKey
