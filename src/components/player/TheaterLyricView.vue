@@ -1,13 +1,20 @@
 <template>
   <div class="lyric-view theater-view" v-if="visible"
-       :class="{ 'cover-on-right': fullscreenPreferences.position === 'left', 'whole-line-highlight': !karaokeEnabled, 'is-playing': isPlaying, 'is-idle': chromeIdle, 'no-controls': !showPlaybackControls }"
+       :class="{ 'is-odyssey': isOdyssey, 'cover-on-right': fullscreenPreferences.position === 'left', 'whole-line-highlight': !karaokeEnabled, 'is-playing': isPlaying, 'is-idle': chromeIdle, 'no-controls': !showPlaybackControls }"
        :style="lyricTypography" :data-background-mode="backgroundMode" :data-background-motion="backgroundMotion"
        @click="closeLyricView" @keydown.esc.stop="handleLyricEscape" @keydown="wakeChrome"
        @pointermove="handleStagePointer" @pointerdown="wakeChrome"
        role="dialog" aria-label="歌曲歌词">
 
     <!-- 舞台背景：封面光雾 · 聚光 · 巨幅描边歌名 · 暗角 · 胶片颗粒 -->
-    <div ref="backgroundLayer" class="theater-backdrop" aria-hidden="true">
+    <div v-if="isOdyssey" ref="backgroundLayer" class="odyssey-sky" aria-hidden="true">
+      <OdysseyScene :time="displayPlayTime" :read-time="readPlaybackTime" :playing="isPlaying && !pauseUpdates"
+                    :preview="seekPreviewTime ?? previewTime" :image="backgroundUrl" :uses-cover="backgroundUsesCover"
+                    :trail="trailingLine" :alignment="fullscreenPreferences.alignment" :font-size="lyricFontSize * 1.125"
+                    :read-beat="backgroundMotion === 'beat' ? readBackgroundBeat : null" />
+      <div class="backdrop-grain"></div>
+    </div>
+    <div v-else ref="backgroundLayer" class="theater-backdrop" aria-hidden="true">
       <div class="backdrop-motion">
         <Transition name="track-background">
           <div v-if="backgroundUrl" :key="backgroundUrl" class="backdrop-art">
@@ -44,7 +51,7 @@
             <path d="M511.744 716.288l-316.8-316.672a32 32 0 0 1 45.248-45.248l271.488 271.36 272-271.808a32 32 0 0 1 45.312 45.248l-317.248 317.12z"/>
           </svg>
         </button>
-        <div class="top-meta" aria-hidden="true">
+        <div v-if="!isOdyssey" class="top-meta" aria-hidden="true">
           <span class="live-dot"></span>
           <span>{{ isPlaying ? '正在播放' : '已暂停' }}</span>
           <span class="top-rule"></span>
@@ -56,14 +63,14 @@
       </header>
 
       <!-- 封面舞台 -->
-      <section ref="coverZone" class="theater-cover-zone">
+      <section ref="coverZone" class="theater-cover-zone" :class="{ 'theater-chrome': isOdyssey }">
         <div class="cover-rig">
           <div class="cover-body">
             <Transition :name="trackTransitionName" @before-leave="retireTrackLayer">
               <div :key="song?.hash || 'empty'" class="track-piece track-cover">
                 <template v-if="coverUrl">
-                  <ArtworkCover image-only loading="eager" :src="coverUrl" alt="" class="cover-glow" aria-hidden="true" />
-                  <div class="cover-vinyl" aria-hidden="true">
+                  <ArtworkCover v-if="!isOdyssey" image-only loading="eager" :src="coverUrl" alt="" class="cover-glow" aria-hidden="true" />
+                  <div v-if="!isOdyssey" class="cover-vinyl" aria-hidden="true">
                     <div class="vinyl-spin">
                       <ArtworkCover image-only loading="eager" :src="coverUrl" alt="" class="vinyl-label" />
                     </div>
@@ -105,7 +112,7 @@
       </section>
 
       <!-- 3D 歌词轮 -->
-      <section class="lyrics-section">
+      <section ref="lyricStage" class="lyrics-section">
         <Transition :name="trackTransitionName" @before-leave="retireTrackLayer">
         <div :key="lyricContentKey" class="lyrics-container track-piece track-lyrics" :class="{ 'is-interactive': canBrowseLyrics, 'is-dragging': lyricPointer?.dragging }" ref="lyricsContainer"
              @pointerdown="startLyricPointer($event, lyricContentKey)" @lostpointercapture="cancelLyricPointer"
@@ -177,7 +184,7 @@
         </div>
         </Transition>
 
-        <div v-if="lineCounter" class="lyric-counter" aria-hidden="true">
+        <div v-if="lineCounter && !isOdyssey" class="lyric-counter" aria-hidden="true">
           <span class="counter-current">{{ lineCounter.current }}</span>
           <span class="counter-rule"></span>
           <span>{{ lineCounter.total }}</span>
@@ -309,3 +316,4 @@
 <script src="./TheaterLyricView.js"></script>
 
 <style src="./styles/TheaterLyricView.css" scoped></style>
+<style src="./styles/Odyssey.css" scoped></style>

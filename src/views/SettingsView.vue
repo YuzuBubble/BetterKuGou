@@ -58,7 +58,7 @@
           <div class="setting-item">
             <div class="setting-info">
               <label class="setting-label" for="fullscreen-layout">界面风格</label>
-              <p class="setting-desc" id="fullscreen-layout-desc">剧场模式让歌词沿弧面滚动，黑胶唱片随音乐旋转。播放时停止操作，控件会自动淡出。</p>
+              <p class="setting-desc" id="fullscreen-layout-desc">经典使用双栏排版，剧场搭配旋转黑胶与弧面歌词，深空声场让歌词在星海中前后穿行。</p>
             </div>
             <AnimatedSelect id="fullscreen-layout" class="setting-select" v-model="localSettings.fullscreenLyrics.layout"
               label="界面风格" :options="fullscreenLyricLayouts" aria-describedby="fullscreen-layout-desc" />
@@ -316,7 +316,8 @@ const fullscreenLyricToggles = [
 ]
 const fullscreenLyricLayouts = [
   { value: 'classic', label: '经典（默认）' },
-  { value: 'theater', label: '剧场' }
+  { value: 'theater', label: '剧场' },
+  { value: 'odyssey', label: '深空声场' }
 ]
 const fullscreenLyricPositions = [
   { value: 'right', label: '右侧（默认）' },

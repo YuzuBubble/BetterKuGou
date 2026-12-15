@@ -1,0 +1,105 @@
+/* 深空声场与剧场共用控制栏、歌词时间轴和键盘焦点。 */
+.lyric-view.is-odyssey {
+  --lyric-text: #fffaf3;
+  --lyric-text-secondary: #dce7ff;
+  --lyric-text-muted: #b7c3db;
+  --lyric-line: #f4f7ff;
+  --lyric-accent: #fff9e9;
+  --lyric-pending: #acb9d1;
+  --lyric-translation: #dbe6fa;
+  --lyric-control: #fff;
+  --stage-accent: #bde4ff;
+  --album-size: 36px;
+  background: #030817;
+  color: #fff;
+}
+.odyssey-sky {
+  position: absolute;
+  inset: -2%;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+  translate: calc(var(--px, 0) * -0.85%) calc(var(--py, 0) * -0.75%);
+  transition: translate 900ms var(--stage-ease);
+}
+.odyssey-sky::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgb(1 4 17 / 18%), transparent 52%, rgb(1 4 16 / 62%));
+}
+.is-odyssey .theater-stage {
+  grid-template-columns: 1fr;
+  grid-template-rows: 44px minmax(0, 1fr) 44px;
+  grid-template-areas: "top" "lyrics" "bottom";
+  padding-block: 18px;
+}
+.is-odyssey .theater-bottom { position: absolute; inset: auto 0 0; z-index: 20; }
+.is-odyssey .return-current-lyric { bottom: 75px; }
+.is-odyssey .theater-cover-zone {
+  grid-area: top;
+  z-index: 21;
+  flex-direction: row;
+  padding: 0;
+  gap: 12px;
+  justify-self: start;
+  margin-left: 58px;
+  max-width: calc(100% - 205px);
+}
+.is-odyssey .album-cover, .is-odyssey .album-cover-placeholder { border-radius: 5px; }
+.is-odyssey .cover-body { transform: none; }
+.is-odyssey .song-info { width: auto; text-align: left; }
+.is-odyssey .song-title { font-size: 15px; font-weight: 550; -webkit-line-clamp: 1; }
+.is-odyssey .song-title-search { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.is-odyssey .song-artist { margin-top: 3px; font-size: 11px; letter-spacing: .08em; }
+.is-odyssey .track-switch-status-stage { height: 0; margin-top: 0; }
+.is-odyssey .track-switch-status { bottom: auto; top: 3px; }
+
+.is-odyssey .lyrics-section {
+  font-family: var(--fullscreen-lyric-font, 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif);
+  perspective: 900px;
+  margin-inline: 5vw;
+}
+.is-odyssey .lyrics-container {
+  perspective: 900px;
+  transform: rotateY(calc(var(--px, 0) * 6deg)) rotateX(calc(var(--py, 0) * -5deg));
+  transition: transform 650ms var(--stage-ease);
+  mask-image: linear-gradient(transparent 6%, #000 35%, #000 70%, transparent 90%);
+}
+.is-odyssey .lyric-line { color: #f6fbff; letter-spacing: .09em; }
+.is-odyssey .karaoke-char { position: relative; }
+.is-odyssey .lyric-line.current::before {
+  background: radial-gradient(ellipse at center, rgb(130 188 255 / 17%), transparent 67%);
+}
+.is-odyssey .karaoke-char { transition: translate 280ms var(--stage-ease), scale 300ms var(--stage-ease); }
+.is-odyssey .karaoke-char[data-fill-state="singing"] {
+  translate: 0 -.08em;
+  scale: 1.06;
+  filter: drop-shadow(0 0 .24em #fff7d994);
+}
+.is-odyssey .karaoke-char[data-fill-state="singing"]::after {
+  content: '';
+  position: absolute;
+  left: var(--fill-progress);
+  bottom: 0;
+  width: .075em;
+  height: .075em;
+  background: #fff9d6;
+  border-radius: 50%;
+  box-shadow: 0 0 .18em .03em #ffe4a6;
+}
+.is-odyssey .lyric-line.current .karaoke-char:not([data-fill-state="singing"]) {
+  text-shadow: 0 .04em .26em #06062280, 0 0 .65em #d6efff75;
+}
+@media (max-width: 860px) {
+  .is-odyssey .theater-stage { grid-template-rows: 44px minmax(0, 1fr) 70px; }
+  .is-odyssey .lyrics-section { margin-inline: 0; }
+  .is-odyssey .return-current-lyric { bottom: 95px; }
+  .is-odyssey .track-lyrics { --lyric-inline-padding: 6px; }
+  .is-odyssey .theater-cover-zone { margin-left: 43px; max-width: calc(100% - 155px); }
+  .is-odyssey .lyric-line { letter-spacing: .04em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .odyssey-sky, .is-odyssey .lyrics-container, .is-odyssey .karaoke-char { transform: none; translate: none; transition: none; }
+  .is-odyssey .karaoke-char[data-fill-state="singing"] { scale: 1; translate: none; }
+}

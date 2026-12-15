@@ -215,9 +215,11 @@ export default {
     favoritePending() { return this.musicLibrary?.isFavoritePending(this.currentSong) || false },
     cloudCurrentSource() { return this.currentSong?.source === 'cloud' },
     qualitySwitchAvailable() { return (this.pendingSong || this.loadingSongTarget || this.currentSong || this.song)?.source !== 'cloud' },
-    /** 全屏歌词界面风格：经典双栏或剧场模式，两者共用同一组 props 与事件。 */
+    /** 所有界面风格共用已确认的播放快照、音频时钟与控制事件。 */
     lyricViewComponent() {
-      return this.settingsStore?.settings?.fullscreenLyrics?.layout === 'theater' ? TheaterLyricView : LyricView
+      const layout = this.settingsStore?.settings?.fullscreenLyrics?.layout
+      if (layout === 'theater' || layout === 'odyssey') return TheaterLyricView
+      return LyricView
     },
     presentedSong() { return this.presentedPlaybackSnapshot?.song || this.currentSong },
     presentedDuration() { return this.presentedPlaybackSnapshot?.duration ?? this.duration },

@@ -11,7 +11,8 @@
 - `MusicPlayer.js`：歌曲/歌词加载、播放模式、索引、待播队列及系统媒体控制。
 - `LyricView.vue`：封面、歌曲信息、歌词、翻译和原生进度控件模板。
 - `LyricView.js`：共用 LRC/KRC 时间轴的秒单位映射、逐字高亮、按播放时间同步的歌词位移和跳转交互。
-- `TheaterLyricView.vue` 和 `TheaterLyricView.js` 实现剧场风格。MusicPlayer 根据 `fullscreenLyrics.layout` 切换经典与剧场组件，使用相同的播放属性和事件。剧场继承 LyricView 的时间轴和交互，让歌词沿圆弧滚动，并在进度轨道标记歌词和间奏位置。
+- `TheaterLyricView.vue` 和 `TheaterLyricView.js` 继承 LyricView 的时间轴与交互。MusicPlayer 根据 `fullscreenLyrics.layout` 选择组件，剧场和深空声场共用控制栏。剧场将歌词排成圆弧，深空声场按行距投影至不同深度，浏览时恢复平面定位。
+- `OdysseyScene.vue` 仅在深空声场挂载。以播放器秒数计算光团、星空、波面与上一句的字形粒子。画布不读封面像素，鼓点模式复用播放器的低频采样。暂停或后台不保持绘制循环，减少动态时显示静态背景。
 - `VolumeControl.vue`：两种底栏及全屏歌词共用音量控件；拖动、静音与右键/百分比数值输入只发事件，不持有独立播放状态。
 - `PlaylistDrawer.vue`：过滤队列、当前曲目定位、双击播放和删除事件；时长优先读取毫秒 `timelen/timelength/duration_ms`，其次读取秒字段，未知或非法值显示 `0:00`。
 - 队列歌名复用 SongTitle：指针单击等待 500ms 搜索，键盘激活立即搜索，双击取消等待并走原 playSong；行其他区域继续双击播放。关闭抽屉卸载按钮并取消未执行搜索，队列替换和组件失活/卸载同样保护旧回调。

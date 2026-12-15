@@ -1,4 +1,5 @@
 import base from './LyricView.js'
+import OdysseyScene from './OdysseyScene.vue'
 
 /**
  * 剧场模式：复用经典全屏歌词的时间轴、逐字、浏览与控件逻辑，
@@ -27,6 +28,7 @@ function getStageFrame(vm) {
 export default {
   name: 'TheaterLyricView',
   extends: base,
+  components: { OdysseyScene },
   // Vue 3 不会合并 extends 中的 setup，需显式沿用以获得 settingsStore。
   setup: base.setup,
   data() {
@@ -35,6 +37,17 @@ export default {
     }
   },
   computed: {
+    isOdyssey() {
+      return this.fullscreenPreferences.layout === 'odyssey'
+    },
+    /** 拖动、间奏与空白时间不残留上句字形。 */
+    trailingLine() {
+      if (!this.lyrics || this.isBridgeActive || this.browsePosition != null || !this.currentLyricIndex) return null
+      const line = this.parsedLyrics[this.currentLyricIndex]
+      const previous = this.parsedLyrics[this.currentLyricIndex - 1]
+      if (!line || !previous || line.time - previous.time > 20) return null
+      return { text: previous.text, start: line.time }
+    },
     ghostTitle() {
       return this.song ? this.getSongName(this.song) : ''
     },
@@ -111,7 +124,16 @@ export default {
         opacity = (relative < 0 ? 0.4 : 0.6) * Math.pow(facing, 1.4)
         if (browsing) opacity = Math.max(opacity, 0.82 * Math.pow(facing, 2))
       }
-      const scale = isCurrent ? 1 : Math.max(0.78, 1 / CURRENT_LINE_SCALE - distance * 0.018)
+      let scale = isCurrent ? 1 : Math.max(0.78, 1 / CURRENT_LINE_SCALE - distance * 0.018)
+      let transform = `translate(-50%, -50%) rotateX(${angle}deg)`
+      if (this.isOdyssey) {
+        // 深空声场的焦平面固定。已唱的行退向远处，浏览时拉平纵深，保持拖动和行距一致。
+        const z = browsing ? 0 : clamped < 0 ? clamped * 260 : -clamped * 90
+        const shift = Math.round(clamped * this.lyricLineHeight)
+        transform = `translate(-50%, -50%) translate3d(0, ${shift}px, ${z}px)`
+        scale = isCurrent ? 1 : browsing ? 0.8 : 0.68
+        if (!isCurrent && !browsing) opacity = relative < 0 ? 0 : Math.max(0, 1 - distance * 0.43) * 0.82
+      }
       const blurPercent = this.fullscreenPreferences.blurPercent ?? 25
       const blurEnabled = this.fullscreenPreferences.blurEnabled !== false && blurPercent > 0
       const blur = isCurrent || !blurEnabled || (browsing && distance < 0.5) ? 0
@@ -124,16 +146,16 @@ export default {
         top: '50%',
         left: '50%',
         width: '100%',
-        transformOrigin: `${anchor}% 50% ${-radius}px`,
-        transform: `translate(-50%, -50%) rotateX(${angle}deg) scale(${Math.round(scale * 10000) / 10000})`,
+        transformOrigin: `${anchor}% 50% ${this.isOdyssey ? 0 : -radius}px`,
+        transform: `${transform} scale(${Math.round(scale * 10000) / 10000})`,
         opacity: hidden ? 0 : Math.round(opacity * 1000) / 1000,
         visibility: hidden ? 'hidden' : 'visible',
         '--lyric-line-filter': blur > 0 ? `blur(${Math.round(blur * 100) / 100}px)` : 'none',
         fontSize: 'var(--current-font-size)',
-        fontWeight: isCurrent ? 650 : 500,
+        fontWeight: this.isOdyssey ? 500 : isCurrent ? 650 : 500,
         zIndex: isCurrent ? 50 : Math.max(1, 40 - Math.round(distance * 4)),
         transition: this.lyricPointer?.dragging ? 'none' : this.getLyricLineTransition(relative),
-        pointerEvents: !hidden && this.isLyricLineInteractive(index) ? 'auto' : 'none'
+        pointerEvents: !hidden && opacity > 0 && this.isLyricLineInteractive(index) ? 'auto' : 'none'
       }
     },
 
@@ -172,7 +194,9 @@ export default {
         if (this.isDisposed) return
         const x = frame.x.toFixed(3)
         const y = frame.y.toFixed(3)
-        for (const element of [this.$refs.backgroundLayer, this.$refs.coverZone]) {
+        const layers = [this.$refs.backgroundLayer, this.$refs.coverZone]
+        if (this.isOdyssey) layers.push(this.$refs.lyricStage)
+        for (const element of layers) {
           if (!element?.style) continue
           element.style.setProperty('--px', x)
           element.style.setProperty('--py', y)

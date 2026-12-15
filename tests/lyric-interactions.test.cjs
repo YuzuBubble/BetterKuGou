@@ -116,7 +116,7 @@ function theaterFixture(t) {
   const { lyric, component } = env
   const theaterSource = fs.readFileSync(path.join(directory, 'TheaterLyricView.js'), 'utf8')
     .replace(/^import[^\n]*\n/gm, '').replace('export default {', 'globalThis.theater = {')
-  const theater = vm.runInNewContext(theaterSource, { ...env, base: component }, { filename: 'TheaterLyricView.js' })
+  const theater = vm.runInNewContext(theaterSource, { ...env, base: component, OdysseyScene: {} }, { filename: 'TheaterLyricView.js' })
   assert.equal(theater.extends, component)
   Object.assign(lyric, theater.data())
   for (const [name, method] of Object.entries(theater.methods)) lyric[name] = method.bind(lyric)
@@ -138,6 +138,26 @@ test('theater rotates around the active line while using the shared time and see
   assert.equal(lyric.getLyricLineStyle(20).pointerEvents, 'none')
   lyric.duration = 0
   assert.equal(lyric.lyricTicks.length, 0)
+})
+
+test('odyssey keeps the active phrase in focus and releases the last phrase only during playback', t => {
+  const { lyric, settingsStore } = theaterFixture(t)
+  settingsStore.settings.fullscreenLyrics = { layout: 'odyssey' }
+  lyric.syncPlaybackTime(15, true)
+  assert.equal(lyric.isOdyssey, true)
+  assert.match(lyric.getLyricLineStyle(3).transform, /translate3d\(0, 0px, 0px\)/)
+  assert.match(lyric.getLyricLineStyle(2).transform, /-260px\)/)
+  assert.match(lyric.getLyricLineStyle(4).transform, /-90px\)/)
+  assert.equal(lyric.getLyricLineStyle(2).pointerEvents, 'none')
+  assert.equal(lyric.trailingLine.text, lyric.parsedLyrics[2].text)
+  assert.equal(lyric.trailingLine.start, 15)
+  lyric.browsePosition = 2
+  assert.equal(lyric.trailingLine, null)
+  assert.match(lyric.getLyricLineStyle(2).transform, /translate3d\(0, 0px, 0px\)/)
+  assert.ok(lyric.getLyricLineStyle(2).opacity > 0)
+  lyric.browsePosition = null
+  lyric.syncPlaybackTime(0, true)
+  assert.equal(lyric.trailingLine, null)
 })
 
 test('theater controls wake on input and remain available during a pause or active browsing', t => {

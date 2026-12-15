@@ -277,9 +277,11 @@ test('fullscreen appearance migrates, validates imports and keeps the two image 
   assert.deepEqual(persisted.fullscreenLyrics, { ...defaults, showControls: false, fontFamily: 'Microsoft YaHei', alignment: 'left',
     backgroundMode: 'custom', backgroundImage: lyricImage, blurEnabled: false, blurPercent: 79 })
 
-  await store.setSettings({ fullscreenLyrics: { layout: 'theater' } })
-  assert.equal(JSON.parse(files.get(settingsPath)).fullscreenLyrics.layout, 'theater')
-  assert.equal(store.getSettings().fullscreenLyrics.backgroundImage, lyricImage)
+  for (const layout of ['theater', 'odyssey', 'classic']) {
+    await store.setSettings({ fullscreenLyrics: { layout } })
+    assert.equal(JSON.parse(files.get(settingsPath)).fullscreenLyrics.layout, layout)
+    assert.equal(store.getSettings().fullscreenLyrics.backgroundImage, lyricImage)
+  }
   const invalid = { fontSize: 500, lineSpacing: -1, blurPercent: '90', karaokeEnabled: 'false', backgroundMode: 'other',
     backgroundMotion: 'quicksand', backgroundImage: 'file:///wallpaper.webp', alignment: 'justify', layout: 'other' }
   await store.overwriteSettings({ custom: { backgroundImage: '../../wallpaper.webp' }, fullscreenLyrics: invalid })

@@ -2703,6 +2703,14 @@ test('production player and lyric templates forward both volume controls to the 
   assert.equal(theater.props['is-muted'], true)
   assert.equal(theater.props['read-playback-time'], fullscreen.props['read-playback-time'])
   assert.ok(!nodes.some(node => node.type === 'LyricView'))
+  player.settingsStore.settings.fullscreenLyrics.layout = 'odyssey'
+  nodes = renderTemplate('MusicPlayer.vue', player)
+  const odyssey = nodes.find(node => node.type === 'TheaterLyricView')
+  assert.equal(odyssey.props.volume, 48)
+  assert.equal(odyssey.props['is-muted'], true)
+  assert.equal(odyssey.props['read-playback-time'], fullscreen.props['read-playback-time'])
+  assert.equal(odyssey.props['read-background-beat'], fullscreen.props['read-background-beat'])
+  assert.ok(!nodes.some(node => node.type === 'LyricView'))
 
   const { lyric, emitted, component } = createLyric(t)
   for (const [name, definition] of Object.entries(component.props)) {
