@@ -277,7 +277,7 @@ test('fullscreen appearance migrates, validates imports and keeps the two image 
   assert.deepEqual(persisted.fullscreenLyrics, { ...defaults, showControls: false, fontFamily: 'Microsoft YaHei', alignment: 'left',
     backgroundMode: 'custom', backgroundImage: lyricImage, blurEnabled: false, blurPercent: 79 })
 
-  for (const layout of ['theater', 'odyssey', 'classic']) {
+  for (const layout of ['theater', 'odyssey', 'scroll', 'classic']) {
     await store.setSettings({ fullscreenLyrics: { layout } })
     assert.equal(JSON.parse(files.get(settingsPath)).fullscreenLyrics.layout, layout)
     assert.equal(store.getSettings().fullscreenLyrics.backgroundImage, lyricImage)

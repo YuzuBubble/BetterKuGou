@@ -68,7 +68,7 @@ function normalizeFullscreenLyrics(raw) {
     backgroundMode: ['frosted', 'acrylic', 'cover', 'custom', 'main'].includes(value.backgroundMode) ? value.backgroundMode : 'frosted',
     backgroundMotion: ['static', 'beat', 'quicksand'].includes(value.backgroundMotion) ? value.backgroundMotion : 'static',
     backgroundImage: normalizeBackgroundImageId(value.backgroundImage),
-    layout: ['theater', 'odyssey'].includes(value.layout) ? value.layout : 'classic'
+    layout: ['theater', 'odyssey', 'scroll'].includes(value.layout) ? value.layout : 'classic'
   }
 }
 

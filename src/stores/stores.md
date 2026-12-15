@@ -23,7 +23,7 @@
 - `custom.backgroundPaletteEnabled` 控制选图时一次性生成主题。新设置默认开启，有主背景图的旧设置缺少字段时补为关闭。`custom.backgroundThemeSource` 保存最近已生成或被手动主题处理的图片 ID，主进程与渲染端均限定托管图片格式。生成时同一设置事务写入主题包、选中 ID 和来源 ID。
 - `custom.backgroundEffects` 保存 `imageOpacity`、`componentOpacity` 和 `componentBlur`，只接受 0–100、0–100、0–40 的整数或 `null`。`null` 使用原组件默认值或自动图片不透明度，0 是有效的透明或关闭模糊设置。部分更新合并各字段，旧设置补全三个默认值。
 - 双端 `normalizeFullscreenLyrics()` 补全独立于 `playback.fullscreenLyrics` 的外观偏好。默认启用逐字变亮、播放控件及 25% 模糊，右侧排版、文字居中、32px 字号、12px 行距和默认字体，背景为静态毛玻璃。强度、字号和行距分别夹紧到 0–100、16–64 和 0–40；背景来源和动效使用明确的枚举。
-- `fullscreenLyrics.layout` 可选经典（`classic`）、剧场（`theater`）和深空声场（`odyssey`）。渲染进程和主进程均将缺失或无效的风格恢复为经典。
+- `fullscreenLyrics.layout` 可选经典（`classic`）、剧场（`theater`）、深空声场（`odyssey`）和一曲山河（`scroll`）。渲染进程和主进程均将缺失或无效的风格恢复为经典。
 - `desktopLyrics` 由双端 `normalizeDesktopLyrics()` 补全与白名单校验；主进程导出此函数供窗口同步复用。保留 fontSize=medium、theme=classic、locked=false、bounds=null，默认开启双行、逐字高亮、换句动画及模糊、置顶和同屏全屏歌词隐藏。其余隐藏/节能/信息模式等布尔项默认关闭，严格保留布尔类型。
 - 桌面透明度/悬停透明度/阴影透明度限制 0–100%，描边 0–200%，阴影深度 0–30px、方向 0–360°、半径 0–40px；字体最多 128 字符且拒绝控制符，颜色仅六位十六进制，空文字色继承主题。对齐限制 left/center/right，阴影来源 cover/custom；未知字段丢弃。bounds 仅保留有限的 x/y/width/height 并取整，位置限定 ±100000、宽 420–8192、高 180–4096，实际显示时由主进程夹紧至屏幕工作区。
 - `islandLyrics` 双端按相同规则补全：enabled=false、showLogo=true、mode=mainland（另可选 floating）、showTrackProgress=false、displayId=primary、position=null；浮动位置只保留有限 x/y，夹紧至 ±100000 DIP 并取整。所有布尔项严格校验，未知字段过滤；只有成功保存的启用状态控制窗口，启动恢复已保存状态。

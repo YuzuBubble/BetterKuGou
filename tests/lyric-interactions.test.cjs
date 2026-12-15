@@ -9,6 +9,10 @@ const { loadAnimatedSlider } = require('./helpers/animatedSliderHarness.cjs')
 const { compile } = require('@vue/compiler-dom')
 
 const directory = path.join(__dirname, '..', 'src', 'components', 'player')
+const scrollTimeline = fs.readFileSync(path.join(directory, 'scroll/timeline.js'), 'utf8')
+  .replace(/^export /gm, '')
+const { makeScore, lineAt, landscapeAt, inscriptionRows } = vm.runInNewContext(
+  scrollTimeline + '\n;({ makeScore, lineAt, landscapeAt, inscriptionRows })')
 const AnimatedSlider = loadAnimatedSlider()
 const source = fs.readFileSync(path.join(directory, 'LyricView.js'), 'utf8')
   .replace(/^import[^\n]*\n/gm, '').replace('export default {', 'globalThis.component = {')
@@ -116,7 +120,9 @@ function theaterFixture(t) {
   const { lyric, component } = env
   const theaterSource = fs.readFileSync(path.join(directory, 'TheaterLyricView.js'), 'utf8')
     .replace(/^import[^\n]*\n/gm, '').replace('export default {', 'globalThis.theater = {')
-  const theater = vm.runInNewContext(theaterSource, { ...env, base: component, OdysseyScene: {} }, { filename: 'TheaterLyricView.js' })
+  const theater = vm.runInNewContext(theaterSource, {
+    ...env, base: component, OdysseyScene: {}, ScrollPainting: {}, makeScore
+  }, { filename: 'TheaterLyricView.js' })
   assert.equal(theater.extends, component)
   Object.assign(lyric, theater.data())
   for (const [name, method] of Object.entries(theater.methods)) lyric[name] = method.bind(lyric)
@@ -126,6 +132,36 @@ function theaterFixture(t) {
   t.after(() => theater.beforeUnmount.call(lyric))
   return { ...env, theater }
 }
+
+test('scroll maps KRC word offsets to absolute glyphs and seeks without carrying the previous weather', t => {
+  const { lyric, settingsStore } = theaterFixture(t)
+  settingsStore.settings.fullscreenLyrics = { layout: 'scroll' }
+  assert.equal(lyric.isScroll, true)
+  lyric.parseLyrics('[2000,4000]<200,800,0>山雨<1000,500,0>来\n[14000,2000]<0,600,0>落花')
+  const score = lyric.scrollScore
+  assert.equal(lineAt(score, 1), -1)
+  assert.equal(lineAt(score, 2), 0)
+  assert.equal(lineAt(score, 14), 1)
+  assert.equal(score[0].glyphs[0].from, 2.2)
+  assert.equal(score[0].glyphs[1].to, 3)
+  assert.equal(score[1].glyphs[1].text, '花')
+  assert.equal(landscapeAt(score, 1, 16, 300).rain, 0)
+  assert.equal(landscapeAt(score, 1, 16, 300).bloom, 1)
+  assert.equal(landscapeAt(score, 0, 4, 300).rain, 1)
+  assert.equal(landscapeAt(score, 0, 4, 300).bloom, 0)
+})
+
+test('scroll inscriptions preserve the first and last lines in right-to-left playback order', t => {
+  const { lyric } = theaterFixture(t)
+  const score = lyric.scrollScore
+  assert.equal(inscriptionRows([]).length, 0)
+  assert.equal(inscriptionRows(score.slice(0, 1))[0].line, score[0])
+  const columns = inscriptionRows(score)
+  assert.equal(columns.length, 18)
+  assert.equal(columns[0].line.time, 0)
+  assert.equal(columns.at(-1).line, score.at(-1))
+  assert.ok(columns.every(({ x }, i) => i === 0 || x < columns[i - 1].x))
+})
 
 test('theater rotates around the active line while using the shared time and seek positions', t => {
   const { lyric } = theaterFixture(t)

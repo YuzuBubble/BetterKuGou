@@ -2711,6 +2711,11 @@ test('production player and lyric templates forward both volume controls to the 
   assert.equal(odyssey.props['read-playback-time'], fullscreen.props['read-playback-time'])
   assert.equal(odyssey.props['read-background-beat'], fullscreen.props['read-background-beat'])
   assert.ok(!nodes.some(node => node.type === 'LyricView'))
+  player.settingsStore.settings.fullscreenLyrics.layout = 'scroll'
+  const scroll = renderTemplate('MusicPlayer.vue', player).find(node => node.type === 'TheaterLyricView')
+  assert.equal(scroll.props['read-playback-time'], fullscreen.props['read-playback-time'])
+  assert.equal(scroll.props['read-background-beat'], fullscreen.props['read-background-beat'])
+  assert.equal(scroll.props.onSeek, fullscreen.props.onSeek)
 
   const { lyric, emitted, component } = createLyric(t)
   for (const [name, definition] of Object.entries(component.props)) {

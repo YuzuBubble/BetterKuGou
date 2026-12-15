@@ -1,0 +1,76 @@
+.lyric-view.is-scroll {
+  background: #f4e4c9;
+  --lyric-hover: rgb(255 251 226 / 18%);
+  --lyric-active-hover: #19332e;
+  --lyric-background: #102d2a;
+  --lyric-accent: #ffe5a9;
+  --lyric-pending: #d3d7cc;
+  --lyric-text: #fff9e8;
+  --lyric-text-muted: #efdfc6;
+}
+.is-scroll .theater-stage { padding-block: 10px 16px; }
+.is-scroll .theater-top, .is-scroll .theater-bottom {
+  color: #fff9e8;
+  text-shadow: 0 1px 4px #001c1a;
+}
+.is-scroll .theater-top::before, .is-scroll .theater-bottom::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  inset: -55px -10vw 0;
+  bottom: -48px;
+  background: linear-gradient(to bottom, rgb(6 28 28 / 95%), rgb(6 28 28 / 51%) 52%, transparent);
+}
+.is-scroll .theater-bottom::before {
+  background: linear-gradient(to top, rgb(4 23 24 / 95%), rgb(6 28 28 / 56%) 55%, transparent);
+}
+.scroll-title {
+  font: 22px 'STKaiti', 'KaiTi', 'Noto Serif SC', serif;
+  letter-spacing: .15em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.scroll-actions { display: flex; margin-left: auto; gap: 12px; flex: none; }
+.scroll-actions button {
+  background: none;
+  border: 1px solid #f0dfb894;
+  border-radius: 3px;
+  padding: 6px 12px;
+  color: inherit;
+  font-size: 14px;
+  font-family: 'STKaiti', 'KaiTi', 'Noto Serif SC', serif;
+  letter-spacing: .1em;
+}
+.scroll-actions button:hover, .scroll-actions button[aria-pressed="true"] { background: #9c311e; }
+.scroll-actions button:focus-visible { outline: 2px solid #fff; }
+.is-scroll .lyrics-section { margin: 0; }
+.is-scroll .lyrics-container {
+  opacity: 0;
+  transform: none;
+  transition: opacity .32s;
+  mask-image: linear-gradient(transparent, black 21%, black 79%, transparent);
+}
+.is-scroll.is-browsing .lyrics-container { opacity: 1; }
+.is-scroll .lyrics-section::before {
+  content: '';
+  position: fixed;
+  inset: -100vh -100vw;
+  pointer-events: none;
+  background: #061e20ba;
+  opacity: 0;
+  transition: opacity .32s;
+}
+.is-scroll.is-browsing .lyrics-section::before { opacity: 1; }
+.is-scroll .progress-time { font-weight: 600; }
+@media (max-width: 580px) {
+  .is-scroll .theater-stage { padding-inline: 12px; }
+  .is-scroll .theater-top { gap: 5px; }
+  .scroll-actions { gap: 6px; }
+  .scroll-actions button { padding: 6px; font-size: 13px; }
+  .scroll-title { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-scroll .lyrics-container, .is-scroll .lyrics-section::before { transition: none; }
+}

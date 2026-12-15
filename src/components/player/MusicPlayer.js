@@ -218,7 +218,7 @@ export default {
     /** 所有界面风格共用已确认的播放快照、音频时钟与控制事件。 */
     lyricViewComponent() {
       const layout = this.settingsStore?.settings?.fullscreenLyrics?.layout
-      if (layout === 'theater' || layout === 'odyssey') return TheaterLyricView
+      if (['theater', 'odyssey', 'scroll'].includes(layout)) return TheaterLyricView
       return LyricView
     },
     presentedSong() { return this.presentedPlaybackSnapshot?.song || this.currentSong },

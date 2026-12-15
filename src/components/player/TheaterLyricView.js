@@ -1,5 +1,7 @@
 import base from './LyricView.js'
 import OdysseyScene from './OdysseyScene.vue'
+import ScrollPainting from './scroll/ScrollPainting.vue'
+import { makeScore } from './scroll/timeline.js'
 
 /**
  * 剧场模式：复用经典全屏歌词的时间轴、逐字、浏览与控件逻辑，
@@ -28,15 +30,24 @@ function getStageFrame(vm) {
 export default {
   name: 'TheaterLyricView',
   extends: base,
-  components: { OdysseyScene },
+  components: { OdysseyScene, ScrollPainting },
   // Vue 3 不会合并 extends 中的 setup，需显式沿用以获得 settingsStore。
   setup: base.setup,
   data() {
     return {
-      chromeIdle: false
+      chromeIdle: false,
+      wholeScroll: false,
+      printBusy: false,
+      printError: ''
     }
   },
   computed: {
+    isScroll() {
+      return this.fullscreenPreferences.layout === 'scroll'
+    },
+    scrollScore() {
+      return makeScore(this.lyrics && this.hasTimedLyrics ? this.parsedLyrics : [], this.duration, line => this.getLyricCharacters(line))
+    },
     isOdyssey() {
       return this.fullscreenPreferences.layout === 'odyssey'
     },
@@ -85,6 +96,8 @@ export default {
     }
   },
   watch: {
+    lyricContentKey() { this.wholeScroll = false },
+    isScroll() { this.wholeScroll = false },
     isPlaying(playing) {
       if (playing) this.scheduleChromeIdle()
       else this.wakeChrome()
@@ -106,6 +119,30 @@ export default {
     }
   },
   methods: {
+    /** 完整画卷仅在用户操作时导出，避免在播放循环里分配高分辨率画布。 */
+    async saveScroll() {
+      if (!this.$refs.painting || this.printBusy) return
+      this.printBusy = true
+      this.printError = ''
+      const title = this.ghostTitle || '一曲山河'
+      try {
+        const image = await this.$refs.painting.createPrint()
+        if (this.isDisposed || !this.isScroll || title !== (this.ghostTitle || '一曲山河')) return
+        const link = document.createElement('a')
+        const url = URL.createObjectURL(image)
+        link.href = url
+        link.download = title.replace(/[<>:"/\\|?*]/g, '_').slice(0, 90) + '-山河长卷.png'
+        try {
+          link.click()
+        } finally {
+          setTimeout(() => URL.revokeObjectURL(url), 30000)
+        }
+      } catch {
+        this.printError = '画卷生成失败，请重新打开歌词后再试'
+      } finally {
+        this.printBusy = false
+      }
+    },
     /**
      * 每行围绕舞台后方的同一轴心旋转：transform-origin 的 z 值等于歌词轮半径，
      * 过渡只插值角度，行沿圆弧而非直线移动。
@@ -160,7 +197,7 @@ export default {
     },
 
     canIdleChrome() {
-      return this.visible && this.isPlaying && !this.qualityMenuOpen && !this.lyricMenuVisible &&
+      return this.visible && this.isPlaying && !this.printBusy && !this.qualityMenuOpen && !this.lyricMenuVisible &&
         this.browsePosition == null && this.seekPreviewTime == null && this.previewTime == null && !this.lyricPointer
     },
     /** 播放中静止一段时间后隐去控件与指针；条件不满足时稍后再检查。 */
@@ -183,6 +220,10 @@ export default {
     /** 视差只写入背景与封面两个容器，避免整首歌词随指针重算样式。 */
     handleStagePointer(event) {
       this.wakeChrome()
+      if (this.isScroll) {
+        this.$refs.painting?.water(event.clientX / window.innerWidth, event.clientY / window.innerHeight)
+        return
+      }
       if (event.pointerType === 'touch') return
       const frame = getStageFrame(this)
       const clamp = value => Math.max(-1, Math.min(1, value))

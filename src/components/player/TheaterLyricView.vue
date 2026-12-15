@@ -1,13 +1,19 @@
 <template>
   <div class="lyric-view theater-view" v-if="visible"
-       :class="{ 'is-odyssey': isOdyssey, 'cover-on-right': fullscreenPreferences.position === 'left', 'whole-line-highlight': !karaokeEnabled, 'is-playing': isPlaying, 'is-idle': chromeIdle, 'no-controls': !showPlaybackControls }"
+       :class="{ 'is-odyssey': isOdyssey || isScroll, 'is-scroll': isScroll, 'is-browsing': browsePosition != null, 'cover-on-right': fullscreenPreferences.position === 'left', 'whole-line-highlight': !karaokeEnabled, 'is-playing': isPlaying, 'is-idle': chromeIdle, 'no-controls': !showPlaybackControls }"
        :style="lyricTypography" :data-background-mode="backgroundMode" :data-background-motion="backgroundMotion"
        @click="closeLyricView" @keydown.esc.stop="handleLyricEscape" @keydown="wakeChrome"
        @pointermove="handleStagePointer" @pointerdown="wakeChrome"
        role="dialog" aria-label="歌曲歌词">
 
     <!-- 舞台背景：封面光雾 · 聚光 · 巨幅描边歌名 · 暗角 · 胶片颗粒 -->
-    <div v-if="isOdyssey" ref="backgroundLayer" class="odyssey-sky" aria-hidden="true">
+    <ScrollPainting v-if="isScroll" ref="painting" :score="scrollScore" :title="ghostTitle || '一曲山河'"
+       :interactive="canBrowseLyrics && seekEnabled" @replay="wholeScroll = false; seekTo($event)"
+       :time="displayPlayTime" :duration="duration" :read-time="readPlaybackTime" :preview="seekPreviewTime ?? previewTime"
+       :playing="isPlaying && !pauseUpdates" :overview="wholeScroll && browsePosition == null" :browsing="browsePosition != null"
+       :in-bridge="isBridgeActive" :karaoke="karaokeEnabled" :font-size="fullscreenPreferences.fontSize"
+       :translate="showTranslation" :romanization="romanizationLines" :read-beat="backgroundMotion === 'beat' ? readBackgroundBeat : null" />
+    <div v-else-if="isOdyssey" ref="backgroundLayer" class="odyssey-sky" aria-hidden="true">
       <OdysseyScene :time="displayPlayTime" :read-time="readPlaybackTime" :playing="isPlaying && !pauseUpdates"
                     :preview="seekPreviewTime ?? previewTime" :image="backgroundUrl" :uses-cover="backgroundUsesCover"
                     :trail="trailingLine" :alignment="fullscreenPreferences.alignment" :font-size="lyricFontSize * 1.125"
@@ -51,19 +57,24 @@
             <path d="M511.744 716.288l-316.8-316.672a32 32 0 0 1 45.248-45.248l271.488 271.36 272-271.808a32 32 0 0 1 45.312 45.248l-317.248 317.12z"/>
           </svg>
         </button>
-        <div v-if="!isOdyssey" class="top-meta" aria-hidden="true">
+        <div v-if="isScroll" class="scroll-title">{{ ghostTitle }}</div>
+        <div v-else-if="!isOdyssey" class="top-meta" aria-hidden="true">
           <span class="live-dot"></span>
           <span>{{ isPlaying ? '正在播放' : '已暂停' }}</span>
           <span class="top-rule"></span>
           <span class="top-quality">{{ qualityBadge }}</span>
         </div>
-        <div class="top-timecode" aria-hidden="true">
+        <div v-if="isScroll" class="scroll-actions">
+          <button type="button" :aria-pressed="wholeScroll" @click="returnToCurrentLyric(); wholeScroll = !wholeScroll">{{ wholeScroll ? '随曲' : '全卷' }}</button>
+          <button type="button" :disabled="printBusy" @click="saveScroll">{{ printBusy ? '生成中' : '保存画卷' }}</button>
+        </div>
+        <div v-else class="top-timecode" aria-hidden="true">
           <span>{{ formatTime(displayPlayTime) }}</span><span class="timecode-slash">/</span><span>{{ formatTime(duration) }}</span>
         </div>
       </header>
 
       <!-- 封面舞台 -->
-      <section ref="coverZone" class="theater-cover-zone" :class="{ 'theater-chrome': isOdyssey }">
+      <section v-if="!isScroll" ref="coverZone" class="theater-cover-zone" :class="{ 'theater-chrome': isOdyssey }">
         <div class="cover-rig">
           <div class="cover-body">
             <Transition :name="trackTransitionName" @before-leave="retireTrackLayer">
@@ -184,7 +195,8 @@
         </div>
         </Transition>
 
-        <div v-if="lineCounter && !isOdyssey" class="lyric-counter" aria-hidden="true">
+        <AppNotice v-if="isScroll" :message="printError" title="保存画卷" type="error" />
+        <div v-if="lineCounter && !isOdyssey && !isScroll" class="lyric-counter" aria-hidden="true">
           <span class="counter-current">{{ lineCounter.current }}</span>
           <span class="counter-rule"></span>
           <span>{{ lineCounter.total }}</span>
@@ -317,3 +329,4 @@
 
 <style src="./styles/TheaterLyricView.css" scoped></style>
 <style src="./styles/Odyssey.css" scoped></style>
+<style src="./styles/Scroll.css" scoped></style>

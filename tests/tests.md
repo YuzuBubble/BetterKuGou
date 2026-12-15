@@ -2,7 +2,7 @@
 
 ## 职责与文件
 
-`settings-store.test.cjs` 覆盖全屏歌词风格的持久化与无效值回退。`player.test.cjs` 验证三种风格共享播放器事件和时钟，`lyric-interactions.test.cjs` 检查剧场曲面定位、深空声场的焦点与上一句、浏览、进度标记和控制栏自动隐藏。
+`settings-store.test.cjs` 覆盖全屏歌词风格的持久化与无效值回退。`player.test.cjs` 验证四种风格共享播放器事件和时钟，`lyric-interactions.test.cjs` 检查剧场曲面定位、深空声场的焦点与上一句、浏览、进度标记和控制栏自动隐藏。 同时覆盖一曲山河的逐字绝对时间、跳转后的天气和回听题字顺序。
 
 `desktop-settings.test.cjs` 和 `island-lyrics.test.cjs` 在 Windows 窗口替身上记录每次可聚焦性写入及当时的可见性，覆盖后台进度保存、锁定与模式切换、任务栏状态和自动隐藏。灵动岛另覆盖 Linux 切回贴顶时的焦点释放条件。
 
