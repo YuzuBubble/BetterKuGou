@@ -258,7 +258,7 @@
 
       <!-- 歌词界面 -->
       <Transition name="lyric-view" @after-leave="handleLyricsHidden">
-        <LyricView
+        <component :is="lyricViewComponent"
           v-if="showLyricView"
           :visible="showLyricView"
           :song="presentedSong"

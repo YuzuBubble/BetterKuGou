@@ -62,7 +62,7 @@ function loadComponent(filename, overrides = {}) {
     getPlaylistCacheAPI: () => sandbox.window.electronAPI?.playlistCache || null,
     waitForPlaylistCacheSession: async () => sandbox.window.electronAPI?.playlistCache || null,
     getPlaylistCacheSessionVersion: () => 0,
-    PlaylistDrawer: {}, ContextMenu: {}, AnimatedSelect: {}, LyricView: {}, VolumeControl: {}, ArtworkCover: {}, TransitionGroup: {}, SongBadges: {}, SongTitle: {}, ArtistLinks: {}, LibraryActions: {}, AnimatedSlider: {},
+    PlaylistDrawer: {}, ContextMenu: {}, AnimatedSelect: {}, LyricView: 'LyricView', TheaterLyricView: 'TheaterLyricView', VolumeControl: {}, ArtworkCover: {}, TransitionGroup: {}, SongBadges: {}, SongTitle: {}, ArtistLinks: {}, LibraryActions: {}, AnimatedSlider: {},
     contextMenuManager: menuManager,
     useSettingsStore: () => ({ settings: { playback: { quality: '128', preloadNextTrack: false, smoothTrackSwitch: false, skipTrailingSilence: false }, custom: {} }, async updateSettings() {} }),
     ...Object.fromEntries(['playlistIcon', 'repeatAllIcon', 'repeatOneIcon', 'shuffleIcon',
@@ -2669,7 +2669,7 @@ test('production player and lyric templates forward both volume controls to the 
     const template = fs.readFileSync(path.join(playerDirectory, file), 'utf8')
       .match(/^<template>([\s\S]*)<\/template>\s*<script/m)[1]
     const render = new Function('Vue', compile(template, { mode: 'function' }).code)({
-      ...vue, resolveComponent: name => name, withCtx: value => value
+      ...vue, resolveComponent: name => name, resolveDynamicComponent: component => component, withCtx: value => value
     })
     const visit = vnode => {
       if (Array.isArray(vnode)) return vnode.flatMap(visit)
@@ -2696,6 +2696,13 @@ test('production player and lyric templates forward both volume controls to the 
   nodes = renderTemplate('MusicPlayer.vue', player)
   assert.equal(nodes.find(node => node.type === 'VolumeControl').props.volume, 48)
   assert.equal(nodes.find(node => node.type === 'LyricView').props['is-muted'], true)
+  player.settingsStore.settings.fullscreenLyrics = { layout: 'theater' }
+  nodes = renderTemplate('MusicPlayer.vue', player)
+  const theater = nodes.find(node => node.type === 'TheaterLyricView')
+  assert.equal(theater.props.volume, 48)
+  assert.equal(theater.props['is-muted'], true)
+  assert.equal(theater.props['read-playback-time'], fullscreen.props['read-playback-time'])
+  assert.ok(!nodes.some(node => node.type === 'LyricView'))
 
   const { lyric, emitted, component } = createLyric(t)
   for (const [name, definition] of Object.entries(component.props)) {

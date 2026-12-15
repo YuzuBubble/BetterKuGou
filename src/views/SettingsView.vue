@@ -57,6 +57,14 @@
           <header class="section-header"><div><p class="eyebrow">{{ activeCategory }}</p><h2 id="fullscreen-heading" tabindex="-1">全屏歌词</h2><p>调整播放界面的歌词、控件和背景。</p></div></header>
           <div class="setting-item">
             <div class="setting-info">
+              <label class="setting-label" for="fullscreen-layout">界面风格</label>
+              <p class="setting-desc" id="fullscreen-layout-desc">剧场模式让歌词沿弧面滚动，黑胶唱片随音乐旋转。播放时停止操作，控件会自动淡出。</p>
+            </div>
+            <AnimatedSelect id="fullscreen-layout" class="setting-select" v-model="localSettings.fullscreenLyrics.layout"
+              label="界面风格" :options="fullscreenLyricLayouts" aria-describedby="fullscreen-layout-desc" />
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
               <label class="setting-label" for="fullscreen-alignment">歌词文字对齐</label>
               <p class="setting-desc" id="fullscreen-alignment-desc">歌词、前奏条和间奏条共用所选的对齐方式。</p>
             </div>
@@ -305,6 +313,10 @@ const fullscreenLyricToggles = [
   { key: 'karaokeEnabled', id: 'fullscreen-karaoke', label: '逐字变亮', description: '按演唱进度填亮歌词。关闭后高亮整句。' },
   { key: 'showControls', id: 'fullscreen-controls', label: '显示播放控件', description: '显示播放进度、音量和曲目操作。' },
   { key: 'blurEnabled', id: 'fullscreen-blur', label: '歌词模糊', description: '让当前句之外的歌词更柔和。' }
+]
+const fullscreenLyricLayouts = [
+  { value: 'classic', label: '经典（默认）' },
+  { value: 'theater', label: '剧场' }
 ]
 const fullscreenLyricPositions = [
   { value: 'right', label: '右侧（默认）' },

@@ -2,6 +2,8 @@
 
 ## 职责与文件
 
+剧场风格的设置保存与无效值回退由 `settings-store.test.cjs` 覆盖。`player.test.cjs` 验证两种风格共享播放器事件，`lyric-interactions.test.cjs` 检查曲面定位、进度标记和控制栏自动隐藏。
+
 `desktop-settings.test.cjs` 和 `island-lyrics.test.cjs` 在 Windows 窗口替身上记录每次可聚焦性写入及当时的可见性，覆盖后台进度保存、锁定与模式切换、任务栏状态和自动隐藏。灵动岛另覆盖 Linux 切回贴顶时的焦点释放条件。
 
 - `telemetry-consent.test.cjs` 验证本机授权、备份隔离、环境字段与服务端协议。`telemetry-service.test.cjs` 覆盖跨日、升降级、离线重试、撤回及迟到回执。设置页操作在 `lyric-library-ui.test.cjs` 的真实 Vue 挂载器中验证，主窗口、登录启动和播放触发条件在 `main-lifecycle.test.cjs` 中验证。

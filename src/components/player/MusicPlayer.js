@@ -15,6 +15,7 @@ import ArtworkCover from '../common/ArtworkCover.vue'
 import ArtistLinks from '../common/ArtistLinks.vue'
 import LibraryActions from '../common/LibraryActions.vue'
 import LyricView from './LyricView.vue'
+import TheaterLyricView from './TheaterLyricView.vue'
 import VolumeControl from './VolumeControl.vue'
 import AnimatedSlider from '../common/AnimatedSlider.vue'
 import contextMenuManager from '../../utils/contextMenuManager.js'
@@ -47,6 +48,7 @@ export default {
     ArtistLinks,
     LibraryActions,
     LyricView,
+    TheaterLyricView,
     VolumeControl,
     AnimatedSlider
   },
@@ -213,6 +215,10 @@ export default {
     favoritePending() { return this.musicLibrary?.isFavoritePending(this.currentSong) || false },
     cloudCurrentSource() { return this.currentSong?.source === 'cloud' },
     qualitySwitchAvailable() { return (this.pendingSong || this.loadingSongTarget || this.currentSong || this.song)?.source !== 'cloud' },
+    /** 全屏歌词界面风格：经典双栏或剧场模式，两者共用同一组 props 与事件。 */
+    lyricViewComponent() {
+      return this.settingsStore?.settings?.fullscreenLyrics?.layout === 'theater' ? TheaterLyricView : LyricView
+    },
     presentedSong() { return this.presentedPlaybackSnapshot?.song || this.currentSong },
     presentedDuration() { return this.presentedPlaybackSnapshot?.duration ?? this.duration },
     presentedTime() {

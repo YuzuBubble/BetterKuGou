@@ -111,6 +111,51 @@ function fixture(t, options = {}) {
   return { ...env, lyric, emitted }
 }
 
+function theaterFixture(t) {
+  const env = fixture(t)
+  const { lyric, component } = env
+  const theaterSource = fs.readFileSync(path.join(directory, 'TheaterLyricView.js'), 'utf8')
+    .replace(/^import[^\n]*\n/gm, '').replace('export default {', 'globalThis.theater = {')
+  const theater = vm.runInNewContext(theaterSource, { ...env, base: component }, { filename: 'TheaterLyricView.js' })
+  assert.equal(theater.extends, component)
+  Object.assign(lyric, theater.data())
+  for (const [name, method] of Object.entries(theater.methods)) lyric[name] = method.bind(lyric)
+  for (const [name, getter] of Object.entries(theater.computed)) Object.defineProperty(lyric, name, { get: () => getter.call(lyric) })
+  lyric.isPlaying = true
+  theater.mounted.call(lyric)
+  t.after(() => theater.beforeUnmount.call(lyric))
+  return { ...env, theater }
+}
+
+test('theater rotates around the active line while using the shared time and seek positions', t => {
+  const { lyric } = theaterFixture(t)
+  lyric.syncPlaybackTime(15, true)
+  assert.equal(lyric.lineCounter.current, '04')
+  assert.equal(lyric.lyricTicks[3].left, 5)
+  assert.match(lyric.getLyricLineStyle(3).transform, /rotateX\(0deg\)/)
+  assert.match(lyric.getLyricLineStyle(2).transform, /rotateX\(14deg\)/)
+  assert.match(lyric.getLyricLineStyle(4).transform, /rotateX\(-14deg\)/)
+  assert.equal(lyric.getLyricLineStyle(20).pointerEvents, 'none')
+  lyric.duration = 0
+  assert.equal(lyric.lyricTicks.length, 0)
+})
+
+test('theater controls wake on input and remain available during a pause or active browsing', t => {
+  const { lyric, time, theater } = theaterFixture(t)
+  time.advance(3200)
+  assert.equal(lyric.chromeIdle, true)
+  lyric.handleStagePointer({ pointerType: 'touch' })
+  assert.equal(lyric.chromeIdle, false)
+  lyric.browsePosition = 1
+  time.advance(3300)
+  assert.equal(lyric.chromeIdle, false)
+  lyric.browsePosition = null
+  lyric.isPlaying = false
+  theater.watch.isPlaying.call(lyric, false)
+  time.advance(3300)
+  assert.equal(lyric.chromeIdle, false)
+})
+
 function pointer(overrides = {}) {
   const captured = new Set()
   return {
